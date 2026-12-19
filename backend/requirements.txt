@@ -1,0 +1,6 @@
+# NaijaHindsight demo path uses the Python standard library only.
+# No pip installs are required to run run_agent.py or the tests.
+#
+# Optional future adapters (not required, not wired up):
+#   acryl-datahub   # live DataHub catalog instead of the bundled sample
+#   an LLM provider SDK of your choice, for hypothesis drafting

@@ -1,0 +1,25 @@
+{
+  "id": "naija-001",
+  "title": "Naija Incident Example: Null values in customer_id",
+  "description": "Example incident in Nigerian format with local time and context",
+  "incident": {
+    "raw_text": "Orders table in order_entry_db show NULL values in customer_id since 3:00 AM this morning. Customer care is receiving complaints from Lagos and Port Harcourt customers.",
+    "symptom_type": "nulls",
+    "detected_at": "2026-12-19T03:00:00+01:00",
+    "affected_regions": ["Lagos", "Port Harcourt"],
+    "severity": "high"
+  },
+  "expected_result": {
+    "blast_radius_score": 17.55,
+    "affected_consumers": 6,
+    "owners_notified": ["data-platform", "customer-experience"],
+    "root_cause": "Schema drift in raw_customers - customer_id became nullable"
+  },
+  "memory_hints": [
+    {
+      "previous_incident": "2026-09-15: Raw customers nulls",
+      "similarities": ["Upstream schema change", "customer_id column"],
+      "resolution": "Updated raw_customers table constraint"
+    }
+  ]
+}

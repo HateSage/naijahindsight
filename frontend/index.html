@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NaijaHindsight — on-call agent for Nigerian data platforms</title>
+<style>
+  :root{
+    --bg:#0a0f0d; --panel:#111814; --panel2:#16201a; --line:#24352b;
+    --text:#e8f2ec; --muted:#9db8a9; --green:#00c853; --green-dim:#0a5c2e;
+    --orange:#ff7900; --red:#ff5252; --amber:#ffb300; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:17px;line-height:1.5}
+  header{padding:22px 20px 6px;max-width:1180px;margin:0 auto}
+  h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:-.5px}
+  h1 .flag{margin-right:8px}
+  .tagline{color:var(--muted);margin:4px 0 0;font-size:clamp(15px,2.4vw,19px)}
+  .tagline b{color:var(--orange);font-weight:600}
+  main{max-width:1180px;margin:0 auto;padding:16px 20px 48px;
+    display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:920px){
+    main{grid-template-columns:1.55fr 1fr}
+    .wide{grid-column:1/-1}
+  }
+  .card{background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px}
+  .card h2{margin:0 0 12px;font-size:15px;text-transform:uppercase;
+    letter-spacing:1.6px;color:var(--green)}
+  textarea{width:100%;min-height:84px;resize:vertical;border-radius:10px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    padding:12px;font-size:17px;font-family:inherit}
+  textarea:focus{outline:2px solid var(--green-dim)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+  button{border:0;border-radius:10px;padding:12px 20px;font-size:16px;
+    font-weight:650;cursor:pointer;font-family:inherit}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .primary{background:var(--green);color:#04150a}
+  .ghost{background:transparent;color:var(--text);
+    border:1px solid var(--line)}
+  .ghost:hover{border-color:var(--green)}
+  .approve{background:var(--green);color:#04150a;font-size:18px;
+    padding:14px 28px}
+  .reject{background:transparent;color:var(--red);
+    border:1px solid var(--red);font-size:18px;padding:14px 28px}
+  .hint{color:var(--muted);font-size:14px}
+  #memoryHit{display:none;border:1px solid var(--orange);
+    background:#241407;border-radius:var(--radius);padding:16px 18px;
+    font-size:18px}
+  #memoryHit b{color:var(--orange)}
+  #blocked{display:none;border:1px solid var(--red);background:#240d0d;
+    border-radius:var(--radius);padding:16px 18px;font-size:18px}
+  ol#phases{list-style:none;margin:0;padding:0;counter-reset:ph}
+  ol#phases li{display:flex;gap:12px;padding:9px 10px;border-radius:10px;
+    opacity:.28;transition:opacity .35s,background .35s}
+  ol#phases li.on{opacity:1;background:var(--panel2)}
+  ol#phases li .n{flex:0 0 30px;height:30px;border-radius:50%;
+    border:1px solid var(--line);display:grid;place-items:center;
+    font-size:14px;color:var(--muted)}
+  ol#phases li.on .n{background:var(--green-dim);color:#dfffe9;
+    border-color:var(--green)}
+  ol#phases li.gate .n{background:#3a2403;border-color:var(--orange);
+    color:#ffd9b3}
+  ol#phases .pname{font-weight:700;min-width:104px}
+  ol#phases .pdetail{color:var(--muted)}
+  @media(max-width:560px){ol#phases .pname{min-width:0}
+    ol#phases li{flex-wrap:wrap}}
+  svg{width:100%;height:auto;display:block}
+  .bar-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;
+    margin-bottom:12px}
+  .bar-row .meta{color:var(--muted);font-size:14px}
+  .bar-track{grid-column:1/-1;height:14px;background:var(--panel2);
+    border-radius:7px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--orange),
+    var(--red));border-radius:7px;width:0;transition:width .8s ease}
+  .hyp{margin-bottom:16px}
+  .hyp .conf{font-size:26px;font-weight:800;color:var(--orange)}
+  .hyp .title{font-weight:700;font-size:18px}
+  .hyp .evidence{color:var(--muted)}
+  .conf-track{height:10px;background:var(--panel2);border-radius:5px;
+    overflow:hidden;margin:6px 0}
+  .conf-fill{height:100%;background:var(--green);width:0;
+    transition:width .8s ease}
+  ul.actions{margin:0;padding-left:22px}
+  ul.actions li{margin:5px 0}
+  .gate-box{border:1px dashed var(--orange);border-radius:12px;
+    padding:16px;margin-top:14px;display:none}
+  .gate-box.show{display:block}
+  .gate-box p{margin:0 0 12px;font-size:18px}
+  .done-note{color:var(--green);font-weight:700;font-size:18px;
+    margin-top:14px;display:none}
+  .pm{border:1px solid var(--line);border-radius:10px;padding:12px;
+    margin-bottom:10px;background:var(--panel2)}
+  .pm .id{color:var(--orange);font-weight:700;font-family:ui-monospace,
+    monospace}
+  .pm .meta{color:var(--muted);font-size:14px}
+  .empty{color:var(--muted)}
+  footer{max-width:1180px;margin:0 auto;padding:0 20px 36px;
+    color:var(--muted);font-size:14px}
+  .total{font-size:30px;font-weight:800}
+  .total small{font-size:15px;color:var(--muted);font-weight:500}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="flag">🇳🇬</span>NaijaHindsight</h1>
+  <p class="tagline"><b>“Dashboard waka break since 3AM!”</b>
+    On-call agent for Nigerian data platforms — walks lineage, ranks
+    blast radius and root cause, waits for a human, and remembers.</p>
+</header>
+
+<main>
+  <section class="card wide">
+    <h2>Incident</h2>
+    <textarea id="incident">Orders table show NULL values in customer_id since 3:00 AM. Customer care is receiving complaints from Lagos and Port Harcourt customers.</textarea>
+    <div class="row">
+      <button class="primary" id="investigateBtn">🔎 Investigate</button>
+      <button class="ghost" id="preset2Btn">Preset: second incident (4:15 AM, Abuja)</button>
+      <button class="ghost" id="resetBtn">Reset memory</button>
+      <span class="hint">Deterministic · offline · no API keys ·
+        sample catalog</span>
+    </div>
+  </section>
+
+  <div id="memoryHit" class="wide" role="status"></div>
+  <div id="blocked" class="wide" role="status"></div>
+
+  <section class="card">
+    <h2>Investigation pipeline</h2>
+    <ol id="phases"></ol>
+    <div class="gate-box" id="gateBox">
+      <p>⏸ <b>Human gate.</b> Nothing commits — and no postmortem is
+        saved — until you decide.</p>
+      <div class="row" style="margin-top:0">
+        <button class="approve" id="approveBtn">✅ Approve actions</button>
+        <button class="reject" id="rejectBtn">⛔ Reject</button>
+      </div>
+    </div>
+    <p class="done-note" id="doneNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>Memory — past postmortems</h2>
+    <div id="memoryPanel"><p class="empty">No postmortems yet.
+      Approve an investigation and it will be remembered here.</p></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Lineage — sample Nigerian fintech catalog</h2>
+    <div id="graph"></div>
+    <p class="hint">Orange = incident asset · amber = upstream suspects ·
+      red = affected downstream consumers (score = blast radius).
+      Bundled sample catalog standing in for a live DataHub catalog.</p>
+  </section>
+
+  <section class="card">
+    <h2>Blast radius</h2>
+    <p class="total" id="blastTotal">—</p>
+    <div id="blastBars"><p class="empty">Run an investigation.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Root-cause hypotheses</h2>
+    <div id="hypotheses"><p class="empty">Run an investigation.</p></div>
+    <h2 style="margin-top:22px">Proposed actions</h2>
+    <ul class="actions" id="actions"><li class="empty">None yet.</li></ul>
+  </section>
+</main>
+
+<footer>
+  Python standard library only — engine, server and UI run offline with
+  no installs. Commit records actions locally; it does not yet tag a
+  real catalog or message owners.
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const PHASES = ["Intake","Resolve","Recall","Impact","Root cause",
+  "Propose","Human gate","Commit","Learn"];
+const PRESET2 = "Orders table again show NULL values in customer_id " +
+  "since 4:15 AM, Abuja customers complaining";
+let catalog = {assets:[], edges:[]};
+let sessionId = null;
+let busy = false;
+
+// Fixed graph layout: column = pipeline stage, row = slot in column.
+const LAYOUT = {
+  raw_customers:[0,0], raw_orders:[0,1],
+  stg_customers:[1,0], stg_orders:[1,1],
+  orders:[2,0.5], ops_monitor:[2,1.6],
+  cbn_report:[3,0], fraud_model:[3,1], payments_dashboard:[3,2],
+  revenue_report:[3,3], customer_care_view:[3,4]
+};
+
+function esc(s){return String(s??"").replace(/[&<>"']/g,
+  c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function renderPhases(phases, upto){
+  $("phases").innerHTML = PHASES.map((name,i)=>{
+    const p = phases.find(x=>x.phase===name);
+    const on = p && i < upto;
+    const gate = name==="Human gate" && on;
+    return `<li class="${on?"on":""} ${gate?"gate":""}">
+      <span class="n">${i+1}</span>
+      <span class="pname">${esc(name)}</span>
+      <span class="pdetail">${on?esc(p.detail):""}</span></li>`;
+  }).join("");
+}
+
+function renderGraph(result){
+  const W=1060,H=470,colX=[30,290,540,790],rowY=r=>36+r*86;
+  const blast = {}; (result?.blast||[]).forEach(e=>blast[e.asset_id]=e);
+  const upstream = new Set((result?.upstream||[]).map(u=>u.asset_id));
+  const incidentId = result?.incident?.asset_id;
+  const pos = {};
+  catalog.assets.forEach(a=>{
+    const [c,r] = LAYOUT[a.id] || [3,5];
+    pos[a.id] = [colX[c], rowY(r)];
+  });
+  const edges = catalog.edges.map(([u,d])=>{
+    const [x1,y1]=pos[u],[x2,y2]=pos[d];
+    const hot = blast[d] || d===incidentId || upstream.has(u);
+    return `<line x1="${x1+210}" y1="${y1+30}" x2="${x2}" y2="${y2+30}"
+      stroke="${hot?"#ff7900":"#2c4236"}" stroke-width="${hot?3:2}"/>`;
+  }).join("");
+  const nodes = catalog.assets.map(a=>{
+    const [x,y]=pos[a.id];
+    let fill="#16201a", stroke="#24352b", label="";
+    if(a.id===incidentId){fill="#3a2403";stroke="#ff7900"}
+    else if(blast[a.id]){fill="#2b1113";stroke="#ff5252";
+      label=`<text x="${x+196}" y="${y+24}" text-anchor="end"
+        fill="#ff8a80" font-size="19" font-weight="800">
+        ${blast[a.id].score.toFixed(1)}</text>`}
+    else if(upstream.has(a.id)){fill="#2a2007";stroke="#ffb300"}
+    const name = a.name.length>26 ? a.name.slice(0,25)+"…" : a.name;
+    return `<g><rect x="${x}" y="${y}" width="210" height="62" rx="11"
+        fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+      <text x="${x+14}" y="${y+26}" fill="#e8f2ec" font-size="16.5"
+        font-weight="700">${esc(name)}</text>
+      <text x="${x+14}" y="${y+48}" fill="#9db8a9" font-size="13.5">
+        ${esc(a.type)} · ${esc(a.owner)} · crit ${a.criticality}</text>
+      ${label}</g>`;
+  }).join("");
+  $("graph").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" role="img"
+       aria-label="Data lineage graph">${edges}${nodes}</svg>`;
+}
+
+function renderResult(result){
+  renderGraph(result);
+  const blast = result.blast||[];
+  $("blastTotal").innerHTML = blast.length
+    ? `${result.blast_total.toFixed(1)} <small>total across ` +
+      `${blast.length} downstream consumer(s)</small>` : "0.0";
+  const max = Math.max(...blast.map(e=>e.score), 1);
+  $("blastBars").innerHTML = blast.length ? blast.map(e=>`
+    <div class="bar-row">
+      <span><b>${esc(e.name)}</b>
+        <span class="meta">· ${esc(e.type)} · owner ${esc(e.owner)} ·
+        crit ${e.criticality} · ${e.hops} hop(s)</span></span>
+      <b>${e.score.toFixed(1)}</b>
+      <div class="bar-track"><div class="bar-fill"
+        style="width:${(e.score/max*100).toFixed(1)}%"></div></div>
+    </div>`).join("")
+    : `<p class="empty">No downstream consumers affected.</p>`;
+  $("hypotheses").innerHTML = (result.hypotheses||[]).map(h=>`
+    <div class="hyp">
+      <span class="conf">${Math.round(h.score*100)}%</span>
+      <span class="title">${esc(h.hypothesis)}</span>
+      <div class="conf-track"><div class="conf-fill"
+        style="width:${Math.round(h.score*100)}%"></div></div>
+      <div class="evidence">${esc(h.evidence)}</div>
+    </div>`).join("");
+  $("actions").innerHTML = (result.actions||[])
+    .map(a=>`<li>${esc(a)}</li>`).join("");
+  const recalled = result.recalled||[];
+  if(recalled.length){
+    const top = recalled[0];
+    $("memoryHit").style.display="block";
+    $("memoryHit").innerHTML = `🧠 <b>Memory hit:</b> this looks like
+      postmortem <b>${esc(top.id)}</b>
+      (${esc((top._match_reasons||[]).join(", "))}).
+      Last time the root cause was: ${esc(top.root_cause)}.
+      Starting from there instead of from zero.`;
+  } else {
+    $("memoryHit").style.display="none";
+  }
+}
+
+function renderMemory(memory){
+  $("memoryPanel").innerHTML = memory.length ? [...memory].reverse()
+    .map(pm=>`<div class="pm">
+      <span class="id">${esc(pm.id)}</span>
+      <div>${esc(pm.incident_text)}</div>
+      <div class="meta">Root cause: ${esc(pm.root_cause)} ·
+        blast ${Number(pm.blast_total).toFixed(1)} ·
+        ${esc((pm.created_at||"").slice(0,10))}</div>
+    </div>`).join("")
+    : `<p class="empty">No postmortems yet. Approve an investigation
+       and it will be remembered here.</p>`;
+}
+
+async function api(path, body){
+  const res = await fetch(path, body===undefined ? {} : {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)});
+  const data = await res.json();
+  if(!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+async function animatePhases(phases, from, to){
+  for(let i=from;i<to;i++){
+    renderPhases(phases, i+1);
+    await sleep(380);
+  }
+}
+
+async function investigate(){
+  if(busy) return;
+  busy = true;
+  $("investigateBtn").disabled = true;
+  $("gateBox").classList.remove("show");
+  $("doneNote").style.display="none";
+  $("blocked").style.display="none";
+  renderPhases([],0);
+  try{
+    const data = await api("/api/investigate",
+      {text:$("incident").value});
+    sessionId = data.session_id;
+    await animatePhases(data.result.phases, 0, 6);
+    renderResult(data.result);
+    $("gateBox").classList.add("show");
+    $("gateBox").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }catch(err){
+    $("blocked").style.display="block";
+    $("blocked").textContent = "⚠️ " + err.message;
+    busy = false;
+    $("investigateBtn").disabled = false;
+  }
+}
+
+async function decide(approved){
+  if(!sessionId) return;
+  $("approveBtn").disabled = $("rejectBtn").disabled = true;
+  try{
+    const data = await api("/api/approve",
+      {session_id:sessionId, approved});
+    sessionId = null;
+    $("gateBox").classList.remove("show");
+    await animatePhases(data.result.phases, 6, 9);
+    renderResult(data.result);
+    renderMemory(data.memory);
+    if(approved){
+      $("doneNote").style.display="block";
+      $("doneNote").textContent =
+        `✅ Approved — ${data.result.committed.length} action(s) ` +
+        `recorded. Postmortem ${data.result.postmortem_id} saved. ` +
+        `Run the second-incident preset and watch it recall this one.`;
+    }else{
+      $("blocked").style.display="block";
+      $("blocked").innerHTML = "⛔ <b>Rejected at the human gate.</b> " +
+        "Nothing was committed and no postmortem was saved.";
+    }
+  }catch(err){
+    $("blocked").style.display="block";
+    $("blocked").textContent = "⚠️ " + err.message;
+  }finally{
+    busy = false;
+    $("investigateBtn").disabled = false;
+    $("approveBtn").disabled = $("rejectBtn").disabled = false;
+  }
+}
+
+$("investigateBtn").addEventListener("click", investigate);
+$("approveBtn").addEventListener("click", ()=>decide(true));
+$("rejectBtn").addEventListener("click", ()=>decide(false));
+$("preset2Btn").addEventListener("click", ()=>{
+  $("incident").value = PRESET2;
+  investigate();
+});
+$("resetBtn").addEventListener("click", async ()=>{
+  const data = await api("/api/memory/reset", {});
+  renderMemory(data.memory);
+  $("memoryHit").style.display="none";
+  $("doneNote").style.display="none";
+  $("blocked").style.display="none";
+  renderPhases([],0);
+  renderGraph(null);
+  $("blastTotal").textContent="—";
+  $("blastBars").innerHTML=`<p class="empty">Run an investigation.</p>`;
+  $("hypotheses").innerHTML=`<p class="empty">Run an investigation.</p>`;
+  $("actions").innerHTML=`<li class="empty">None yet.</li>`;
+});
+
+(async ()=>{
+  catalog = await api("/api/catalog");
+  renderGraph(null);
+  renderPhases([],0);
+  renderMemory((await api("/api/memory")).memory);
+})();
+</script>
+</body>
+</html>
